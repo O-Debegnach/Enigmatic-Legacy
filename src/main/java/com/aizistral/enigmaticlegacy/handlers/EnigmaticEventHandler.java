@@ -1377,6 +1377,7 @@ public class EnigmaticEventHandler {
 
 			if (weapon.is(EnigmaticItems.ELDRITCH_PAN)) {
 				ResourceLocation killedType = ForgeRegistries.ENTITY_TYPES.getKey(event.getEntity().getType());
+				EldritchPan.addTotalKill(weapon);
 
 				if (EldritchPan.addKillIfNotPresent(weapon, killedType)) {
 					attacker.sendSystemMessage(Component.translatable("message.enigmaticlegacy.eldritch_pan_buff")

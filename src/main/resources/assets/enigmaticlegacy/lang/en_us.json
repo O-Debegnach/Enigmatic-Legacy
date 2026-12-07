@@ -1043,8 +1043,10 @@
 	"tooltip.enigmaticlegacy.eldritchPan8p_alt": "§5This effect cannot kill you.",
 	"tooltip.enigmaticlegacy.eldritchPan9": "§5Each new creature slain with the pan gives it a permanent §6%s",
 	"tooltip.enigmaticlegacy.eldritchPan10": "§5§dDamage§5 and §6%s §dArmor§5 when held.",
+	"tooltip.enigmaticlegacy.eldritchPan11": "§5Every creature slain with the pan, even if already devoured, gives it a permanent §6%s",
 	"tooltip.enigmaticlegacy.eldritchPanLore1": "§5Raw and primal hunger given form.",
 	"tooltip.enigmaticlegacy.eldritchPanKills1": "§dUnique Kills: %s",
+	"tooltip.enigmaticlegacy.eldritchPanKills2": "§dTotal Kills: %s",
 	"tooltip.enigmaticlegacy.eldritchPanKillsMax": "§6The pan is sated... but you are not.",
 	
 	"gui.enigmaticlegacy.lore_inscriber": "Write Name & Lore",
