@@ -69,6 +69,9 @@ public class EldritchPan extends TieredItem implements Vanishable, ICursed, ICre
 	public static Omniconfig.DoubleParameter uniqueDamageGain = null;
 	public static Omniconfig.DoubleParameter uniqueArmorGain = null;
     public static Omniconfig.IntParameter uniqueGainLimit = null;
+	public static Omniconfig.DoubleParameter killDamageGain = null;
+	public static Omniconfig.DoubleParameter killArmorGain = null;
+	public static Omniconfig.IntParameter killGainLimit = null;
 
 	@SubscribeConfig
 	public static void onConfig(OmniconfigWrapper builder) {
@@ -105,6 +108,18 @@ public class EldritchPan extends TieredItem implements Vanishable, ICursed, ICre
 		uniqueGainLimit = builder
 				.comment("How many unique mob kills will count towards increasing the stats of The Voracious Pan.")
 				.max(32768).getInt("UniqueGainLimit", 100);
+
+		killDamageGain = builder
+				.comment("Damage gain from every mob kill (including repeated kills of the same mob type) for The Voracious Pan. Stacks with unique kill gains.")
+				.max(32768).getDouble("KillDamageGain", 0);
+
+		killArmorGain = builder
+				.comment("Armor gain from every mob kill (including repeated kills of the same mob type) for The Voracious Pan. Stacks with unique kill gains.")
+				.max(32768).getDouble("KillArmorGain", 0);
+
+		killGainLimit = builder
+				.comment("How many total mob kills will count towards increasing the stats of The Voracious Pan.")
+				.max(Integer.MAX_VALUE).getInt("KillGainLimit", 1000);
 
 		builder.popPrefix();
 	}
@@ -148,11 +163,13 @@ public class EldritchPan extends TieredItem implements Vanishable, ICursed, ICre
             return super.getDefaultAttributeModifiers(slot);
 
 		int kills = getKillCount(stack);
+		int totalKills = getTotalKillCount(stack);
 
-		if (kills <= 0)
+		if (kills <= 0 && totalKills <= 0)
 			return super.getAttributeModifiers(slot, stack);
 
-		double armor = armorValue.getValue() + (uniqueArmorGain.getValue() * kills);
+		double armor = armorValue.getValue() + (uniqueArmorGain.getValue() * kills)
+				+ (killArmorGain.getValue() * totalKills);
 		ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
 
 		builder.put(Attributes.ARMOR, new AttributeModifier(ARMOR_MODIFIER_UUID, "Weapon modifier",
@@ -161,7 +178,8 @@ public class EldritchPan extends TieredItem implements Vanishable, ICursed, ICre
 		if (slot != EquipmentSlot.MAINHAND)
 			return builder.build();
 
-		double damage = attackDamage.getValue() + (uniqueDamageGain.getValue() * kills);
+		double damage = attackDamage.getValue() + (uniqueDamageGain.getValue() * kills)
+				+ (killDamageGain.getValue() * totalKills);
 
 		builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Weapon modifier",
 				attackSpeed.getValue(), AttributeModifier.Operation.ADDITION));
@@ -248,6 +266,13 @@ public class EldritchPan extends TieredItem implements Vanishable, ICursed, ICre
 					ChatFormatting.GOLD, damageGain);
 			ItemLoreHelper.addLocalizedString(tooltip, "tooltip.enigmaticlegacy.eldritchPan10",
 					ChatFormatting.GOLD, armorGain);
+
+			if (killDamageGain.getValue() > 0 || killArmorGain.getValue() > 0) {
+				ItemLoreHelper.addLocalizedString(tooltip, "tooltip.enigmaticlegacy.eldritchPan11",
+						ChatFormatting.GOLD, "+" + this.toString(killDamageGain.getValue()));
+				ItemLoreHelper.addLocalizedString(tooltip, "tooltip.enigmaticlegacy.eldritchPan10",
+						ChatFormatting.GOLD, "+" + this.toString(killArmorGain.getValue()));
+			}
 			ItemLoreHelper.addLocalizedString(tooltip, "tooltip.enigmaticlegacy.void");
 			ItemLoreHelper.indicateWorthyOnesOnly(tooltip);
 		} else {
@@ -301,6 +326,11 @@ public class EldritchPan extends TieredItem implements Vanishable, ICursed, ICre
 		ItemLoreHelper.addLocalizedString(tooltip, "tooltip.enigmaticlegacy.eldritchPanKills1",
 				ChatFormatting.GOLD, kills);
 
+		if (killDamageGain.getValue() > 0 || killArmorGain.getValue() > 0) {
+			ItemLoreHelper.addLocalizedString(tooltip, "tooltip.enigmaticlegacy.eldritchPanKills2",
+					ChatFormatting.GOLD, getTotalKillCount(pan));
+		}
+
 		if (kills >= uniqueGainLimit.getValue()) {
 			ItemLoreHelper.addLocalizedString(tooltip, "tooltip.enigmaticlegacy.eldritchPanKillsMax");
 		}
@@ -328,6 +358,24 @@ public class EldritchPan extends TieredItem implements Vanishable, ICursed, ICre
 		ListTag list = tag.getList("PanUniqueKills", Tag.TAG_STRING);
 
 		return list.size();
+	}
+
+	public static int getTotalKillCount(ItemStack pan) {
+		CompoundTag tag = pan.getTag();
+
+		if (tag == null || !tag.contains("PanTotalKills", Tag.TAG_INT))
+			return 0;
+
+		return Math.min(tag.getInt("PanTotalKills"), killGainLimit.getValue());
+	}
+
+	public static void addTotalKill(ItemStack pan) {
+		CompoundTag tag = pan.getTag();
+		int kills = tag != null ? tag.getInt("PanTotalKills") : 0;
+
+		if (kills < killGainLimit.getValue()) {
+			pan.getOrCreateTag().putInt("PanTotalKills", kills + 1);
+		}
 	}
 
 	public static List<ResourceLocation> getUniqueKills(ItemStack pan) {
