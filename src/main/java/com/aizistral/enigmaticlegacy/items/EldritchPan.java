@@ -159,14 +159,20 @@ public class EldritchPan extends TieredItem implements Vanishable, ICursed, ICre
 
 	@Override
 	public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
-        if (slot != EquipmentSlot.MAINHAND && slot != EquipmentSlot.OFFHAND)
-            return super.getDefaultAttributeModifiers(slot);
+		if (slot != EquipmentSlot.MAINHAND && slot != EquipmentSlot.OFFHAND)
+			return super.getDefaultAttributeModifiers(slot);
 
+		return getPanModifiers(slot, stack);
+	}
+
+	/**
+	 * Modifiers of the pan including kill bonuses. Also re-applied in ItemAttributeModifierEvent,
+	 * since an "AttributeModifiers" NBT tag (added by some reforging mods) makes vanilla skip
+	 * {@link #getAttributeModifiers(EquipmentSlot, ItemStack)} entirely.
+	 */
+	public static Multimap<Attribute, AttributeModifier> getPanModifiers(EquipmentSlot slot, ItemStack stack) {
 		int kills = getKillCount(stack);
 		int totalKills = getTotalKillCount(stack);
-
-		if (kills <= 0 && totalKills <= 0)
-			return super.getAttributeModifiers(slot, stack);
 
 		double armor = armorValue.getValue() + (uniqueArmorGain.getValue() * kills)
 				+ (killArmorGain.getValue() * totalKills);

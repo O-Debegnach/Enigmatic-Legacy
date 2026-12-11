@@ -138,6 +138,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -234,6 +236,7 @@ import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.capabilities.ICapabilitySerializable;
 import net.minecraftforge.event.AnvilUpdateEvent;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.ItemAttributeModifierEvent;
 import net.minecraftforge.event.LootTableLoadEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
@@ -3250,6 +3253,23 @@ public class EnigmaticEventHandler {
 	@OnlyIn(Dist.CLIENT)
 	public void onLogin(PlayerLoggedInEvent event) {
 		//enigmaticLegacy.performCleanup();
+	}
+
+	@SubscribeEvent
+	public void onItemAttributeModifiers(ItemAttributeModifierEvent event) {
+		EquipmentSlot slot = event.getSlotType();
+
+		if (!event.getItemStack().is(EnigmaticItems.ELDRITCH_PAN)
+				|| (slot != EquipmentSlot.MAINHAND && slot != EquipmentSlot.OFFHAND))
+			return;
+
+		EldritchPan.getPanModifiers(slot, event.getItemStack()).forEach((attribute, modifier) -> {
+			List<AttributeModifier> stale = event.getModifiers().get(attribute).stream()
+					.filter(existing -> existing.getId().equals(modifier.getId())).toList();
+
+			stale.forEach(existing -> event.removeModifier(attribute, existing));
+			event.addModifier(attribute, modifier);
+		});
 	}
 
 	@SubscribeEvent
