@@ -226,7 +226,44 @@ public class EldritchPan extends TieredItem implements Vanishable, ICursed, ICre
 
 	@Override
 	public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int itemSlot, boolean isSelected) {
-		// NO-OP
+		if (!worldIn.isClientSide) {
+			syncStoredModifiers(stack);
+		}
+	}
+
+	/**
+	 * Reforging mods may copy the pan's modifiers into the "AttributeModifiers" NBT tag, freezing
+	 * their values. Rewrites the amounts of entries with the pan's own UUIDs to the current values.
+	 */
+	public static void syncStoredModifiers(ItemStack stack) {
+		CompoundTag tag = stack.getTag();
+
+		if (tag == null || !tag.contains("AttributeModifiers", Tag.TAG_LIST))
+			return;
+
+		ListTag list = tag.getList("AttributeModifiers", Tag.TAG_COMPOUND);
+
+		for (int i = 0; i < list.size(); i++) {
+			CompoundTag entry = list.getCompound(i);
+
+			if (!entry.hasUUID("UUID") || !entry.contains("Slot", Tag.TAG_STRING))
+				continue;
+
+			EquipmentSlot slot = entry.getString("Slot").equals("mainhand") ? EquipmentSlot.MAINHAND
+					: entry.getString("Slot").equals("offhand") ? EquipmentSlot.OFFHAND : null;
+
+			if (slot == null)
+				continue;
+
+			UUID id = entry.getUUID("UUID");
+
+			getPanModifiers(slot, stack).values().stream().filter(modifier -> modifier.getId().equals(id))
+			.findFirst().ifPresent(modifier -> {
+				if (entry.getDouble("Amount") != modifier.getAmount()) {
+					entry.putDouble("Amount", modifier.getAmount());
+				}
+			});
+		}
 	}
 
 	@Override

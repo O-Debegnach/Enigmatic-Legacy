@@ -3255,7 +3255,7 @@ public class EnigmaticEventHandler {
 		//enigmaticLegacy.performCleanup();
 	}
 
-	@SubscribeEvent
+	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public void onItemAttributeModifiers(ItemAttributeModifierEvent event) {
 		EquipmentSlot slot = event.getSlotType();
 
